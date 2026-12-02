@@ -48,6 +48,55 @@ static Matrix* DissymmetrizationMatrix (const Matrix* A, const double* s) {
     return T;
 }
 
+static Polynom* characteristicPolynomialTridiagonal(Matrix* T) {
+    if (T == NULL) return NULL;
+    int n = T->n;
+    Polynom* prev2 = newPolynom(n+1);
+    Polynom* prev1 = newPolynom(n+1);
+    if (prev2 == NULL || prev1 == NULL) {
+        if (prev2 != NULL) freePolynom(prev2);
+        if (prev1 != NULL) freePolynom(prev1);
+        return NULL;
+    }
+    prev2->d[0] = 1;
+    prev1->d[0] = T->d[0];
+    prev1->d[1] = -1;
+
+    Polynom* pcurr = newPolynom(n+1);
+    Polynom* t1 = newPolynom(1);
+    Polynom* t2 = newPolynom(0);
+    Polynom* temp = newPolynom(n+1);
+    if (pcurr == NULL) return NULL;
+    for (int m = 2; m <= n; m++) {
+        int i = m - 1;
+        double diag = T->d[i*n + i];
+        double upper = T->d[(i-1)*n + i];
+        double lower = T->d[i*n + i-1];
+
+        t1->d[0] = diag;
+        t1->d[1] = -1;
+
+        t2->d[0] = -upper*lower;
+
+        if (!mulPolynom(t1, prev1, pcurr) || !mulPolynom(t2,prev2,temp)) return NULL;
+        if (!addPolynom(pcurr, temp, pcurr)) return NULL;
+
+        printf("\nk = %d, a = %e, b = %e, c = %e\n", m, diag, upper, lower);
+        printPolynom(prev2);
+        printPolynom(t2);
+        printPolynom(prev1);
+        printPolynom(t1);
+        printPolynom(pcurr);
+
+        temp = prev2;
+        prev2 = prev1;
+        prev1 = pcurr;
+        pcurr = temp;
+        temp = NULL;
+    }
+    return prev1;
+}
+
 int main(void) {
     srand(1);
 
