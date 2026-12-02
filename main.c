@@ -99,6 +99,27 @@ static Polynom* characteristicPolynomialTridiagonal(Matrix* T) {
 
 int main(void) {
     srand(1);
+    Matrix* temp = createRandomMatrix(1,N,0,5);
+    double* clustered = temp->d;
+    free(temp);
+    temp = createRandomMatrix(1,N,0,50);
+    double* well_separeted = temp->d;
+    free(temp);
+
+    Matrix* D = builtDMatrix(N, clustered);
+    Matrix* Q = createQMatrix(N);
+    Matrix* Qt = transposeMatrix(Q);
+    Matrix* A_clustered = buildAMatrix(Q, D,Qt );
+    freeMatrix(D);
+
+    Matrix* T = tridiagonalizeSymmetric(A_clustered);
+    printMatrix(T, "T");
+    Polynom* p_clustered = characteristicPolynomialTridiagonal(T);
+    printPolynom(p_clustered);
+
+
+    D = builtDMatrix(N, well_separeted);
+    Matrix* A_well_separeted = buildAMatrix(Q, D, Qt);
 
 
     return 0;
