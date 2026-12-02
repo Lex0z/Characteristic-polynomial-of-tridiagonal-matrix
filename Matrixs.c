@@ -157,3 +157,15 @@ Matrix* copyMatrix(const Matrix* source) {
     }
     return copy;
 }
+
+double vectorDifferenceNorm(const Matrix* a, const Matrix* b)
+{
+    if (a == NULL || b == NULL || a->m != 1 || b->m != 1 || a->n != b->n)
+        return NAN;
+    double sum = 0.0;
+    for (int i = 0; i < a->n; ++i) {
+        double d = a->d[i] - b->d[i];
+        sum += d * d;
+    }
+    return sqrt(sum);
+}

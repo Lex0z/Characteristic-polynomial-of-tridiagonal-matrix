@@ -19,5 +19,6 @@ Matrix* createRandomMatrix(int n, int m, double min, double max);
 Matrix* transposeMatrix(const Matrix* M);
 Matrix* addMatrix(Matrix* A, Matrix* B, char operation);
 Matrix* copyMatrix(const Matrix* M);
+double vectorDifferenceNorm(const Matrix* a, const Matrix* b);
 
 #endif

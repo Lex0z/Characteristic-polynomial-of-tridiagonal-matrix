@@ -10,14 +10,17 @@ typedef struct Polynom {
     double* d;
 } Polynom;
 
-Polynom* NewPolynom(int n);
-Polynom* CreatePolynom(int n, const double* d);
-Polynom* CopyPolynom(const Polynom* p);
-void FreePolynom(Polynom* p);
-void PrintPolynom(const Polynom* p);
+Polynom* newPolynom(int n);
+Polynom* createPolynom(int n, const double* d);
+Polynom* copyPolynom(const Polynom* p);
+void freePolynom(Polynom* p);
+void printPolynom(const Polynom* p);
 
-Polynom* AddPolynom(const Polynom* p1, const Polynom* p2);
-Polynom* MulPolynom(const Polynom* p1, const Polynom* p2);
+int addPolynom(const Polynom* p1, const Polynom* p2, Polynom* result);
+int mulPolynom(const Polynom* p1, const Polynom* p2, Polynom* result);
+
+Polynom* buildPolynomFromRoots(int n, const double* d);
+
 
 
 #endif //CHARACTERISTIC_POLYNOM_POLYNOMS_H

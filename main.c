@@ -4,6 +4,7 @@
 #include <time.h>
 
 #include "QR.h"
+#include "Polynoms.h"
 
 #ifndef PROJECT_ROOT_DIR
 #define PROJECT_ROOT_DIR "."
@@ -11,24 +12,14 @@
 
 #define N 10
 
-static Matrix* buildAMatrix(const int n, const double* eigenvalues) {
-    Matrix* Q = createQMatrix(n);
-    Matrix* D = builtDMatrix(n, eigenvalues);
-    if (Q == NULL || D == NULL) {
-        if (Q != NULL) freeMatrix(Q);
-        if (D != NULL) freeMatrix(D);
-        return NULL;
-    }
+static Matrix* buildAMatrix(const Matrix* Q, const Matrix* D, const Matrix* Qt) {
+    if (Q == NULL || D == NULL || Qt == NULL) { return NULL; }
 
     Matrix* QD = multiplyMatrix(Q, D);
-    Matrix* Qt = transposeMatrix(Q);
     Matrix* A = NULL;
-    if (QD != NULL && Qt != NULL) A = multiplyMatrix(QD, Qt);
+    if (QD != NULL ) A = multiplyMatrix(QD, Qt);
 
-    freeMatrix(Q);
-    freeMatrix(D);
     freeMatrix(QD);
-    freeMatrix(Qt);
     return A;
 }
 
@@ -49,61 +40,93 @@ static Matrix* DissymmetrizationMatrix (const Matrix* A, const double* s) {
 }
 
 static Polynom* characteristicPolynomialTridiagonal(Matrix* T) {
-    if (T == NULL) return NULL;
-    int n = T->n;
-    Polynom* prev2 = newPolynom(n+1);
-    Polynom* prev1 = newPolynom(n+1);
-    if (prev2 == NULL || prev1 == NULL) {
-        if (prev2 != NULL) freePolynom(prev2);
-        if (prev1 != NULL) freePolynom(prev1);
-        return NULL;
-    }
-    prev2->d[0] = 1;
-    prev1->d[0] = T->d[0];
-    prev1->d[1] = -1;
+    if (T == NULL || T->n <= 0) return NULL;
 
-    Polynom* pcurr = newPolynom(n+1);
+    int n = T->n;
+
+    Polynom* prev2 = newPolynom(0);
+    Polynom* prev1 = newPolynom(1);
+    Polynom* curr  = newPolynom(0);
+    Polynom* temp  = newPolynom(0);
+
     Polynom* t1 = newPolynom(1);
     Polynom* t2 = newPolynom(0);
-    Polynom* temp = newPolynom(n+1);
-    if (pcurr == NULL) return NULL;
+
+    if (!prev2 || !prev1 || !curr || !temp || !t1 || !t2) {
+        if (prev2) freePolynom(prev2);
+        if (prev1) freePolynom(prev1);
+        if (curr)  freePolynom(curr);
+        if (temp)  freePolynom(temp);
+        if (t1)    freePolynom(t1);
+        if (t2)    freePolynom(t2);
+        return NULL;
+    }
+
+    // p0 = 1
+    prev2->d[0] = 1.0;
+
+    // p1 = a0 - x
+    prev1->d[0] = T->d[0];
+    prev1->d[1] = -1.0;
+
     for (int m = 2; m <= n; m++) {
         int i = m - 1;
-        double diag = T->d[i*n + i];
+
+        double diag  = T->d[i*n + i];
         double upper = T->d[(i-1)*n + i];
-        double lower = T->d[i*n + i-1];
+        double lower = T->d[i*n + (i-1)];
 
+        // t1 = diag - x
         t1->d[0] = diag;
-        t1->d[1] = -1;
+        t1->d[1] = -1.0;
 
-        t2->d[0] = -upper*lower;
+        // t2 = -upper * lower
+        t2->d[0] = -upper * lower;
 
-        if (!mulPolynom(t1, prev1, pcurr) || !mulPolynom(t2,prev2,temp)) return NULL;
-        if (!addPolynom(pcurr, temp, pcurr)) return NULL;
+        // curr = t1 * prev1 + t2 * prev2
+        if (!mulPolynom(t1, prev1, curr)) return NULL;
+        if (!mulPolynom(t2, prev2, temp)) return NULL;
+        if (!addPolynom(curr, temp, curr)) return NULL;
 
-        printf("\nk = %d, a = %e, b = %e, c = %e\n", m, diag, upper, lower);
-        printPolynom(prev2);
-        printPolynom(t2);
-        printPolynom(prev1);
-        printPolynom(t1);
-        printPolynom(pcurr);
-
-        temp = prev2;
+        Polynom* oldPrev2 = prev2;
         prev2 = prev1;
-        prev1 = pcurr;
-        pcurr = temp;
-        temp = NULL;
+        prev1 = curr;
+        curr = oldPrev2;
     }
+
+    freePolynom(prev2);
+    freePolynom(curr);
+    freePolynom(temp);
+    freePolynom(t1);
+    freePolynom(t2);
+
     return prev1;
+}
+
+Matrix* PolynomToVector(const Polynom* p) {
+    if (p == NULL) return NULL;
+    int n = p->n;
+    Matrix* V = newMatrix(n, 1);
+    if (V == NULL) return NULL;
+    for (int i = 0; i < n; ++i) {
+        V->d[i] = p->d[i];
+    }
+    return V;
+}
+
+void testMethod() {
+
 }
 
 int main(void) {
     srand(1);
     Matrix* temp = createRandomMatrix(1,N,0,5);
     double* clustered = temp->d;
+    Polynom* clustered_polynom = buildPolynomFromRoots(N, clustered);
     free(temp);
     temp = createRandomMatrix(1,N,0,50);
     double* well_separeted = temp->d;
+    Polynom* sep_polynom = buildPolynomFromRoots(N, well_separeted);
     free(temp);
 
     Matrix* D = builtDMatrix(N, clustered);
@@ -115,7 +138,13 @@ int main(void) {
     Matrix* T = tridiagonalizeSymmetric(A_clustered);
     printMatrix(T, "T");
     Polynom* p_clustered = characteristicPolynomialTridiagonal(T);
+    Matrix* d1 = PolynomToVector(p_clustered);
     printPolynom(p_clustered);
+    printPolynom(clustered_polynom);
+
+    Matrix* d0 = PolynomToVector(clustered_polynom);
+
+    printf("e = %e\n",vectorDifferenceNorm(d0, d1));
 
 
     D = builtDMatrix(N, well_separeted);
