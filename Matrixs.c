@@ -9,7 +9,7 @@
 
 #define DEBUG 0
 
-Matrix* newMatrix(int n, int m) {
+Matrix* newMatrix(const int n, const int m) {
     if (n <= 0 || m <= 0) return NULL;
     Matrix *matrix = (Matrix*)malloc(sizeof(Matrix));
     if (matrix == NULL) return NULL;
@@ -23,7 +23,7 @@ Matrix* newMatrix(int n, int m) {
     return matrix;
 }
 
-Matrix* createMatrix(int n, int m, double* d) {
+Matrix* createMatrix(const int n, const int m, const double* d) {
     if (d == NULL) return NULL;
     Matrix *matrix = newMatrix(n, m);
     if (matrix == NULL) return NULL;
@@ -36,8 +36,8 @@ Matrix* createMatrix(int n, int m, double* d) {
     return matrix;
 }
 
-void printMatrix(Matrix* matrix) {
-    printf("\nMatrix %d x %d:\n", matrix->n, matrix->m);
+void printMatrix(const Matrix* matrix, const char* name) {
+    printf("\nMatrix %s %d x %d:\n", name, matrix->n, matrix->m);
     for (int i = 0; i < matrix->n; i++) {
         for (int j = 0; j < matrix->m; j++) {
             printf("% e ",matrix->d[i * matrix->m  + j]);
@@ -60,7 +60,7 @@ double normVector2(const Matrix* v) {
     return sqrt(sum);
 }
 
-double normMatrix(Matrix* T) {
+double normMatrix(const Matrix* T) {
     double mx = 0.0;
     for (int j = 0; j < T->m; j++) {
         double sum = 0.0;
@@ -72,7 +72,7 @@ double normMatrix(Matrix* T) {
     return mx;
 }
 
-Matrix* multiplyMatrix(Matrix* A, Matrix* B) {
+Matrix* multiplyMatrix(const Matrix* A, const Matrix* B) {
     int n = A->n;
     int p = A->m;
     int m = B->m;
@@ -89,11 +89,12 @@ Matrix* multiplyMatrix(Matrix* A, Matrix* B) {
     return C;
 }
 
-Matrix* createRandomMatrix(int n, int m) {
+Matrix* createRandomMatrix(const int n, const int m, double min, double max) {
     double *d = (double *)malloc(sizeof(double) * n * m);
+    if (d == NULL) return NULL;
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < m; j++) {
-            d[i*m + j] = (double) rand() / RAND_MAX;
+            d[i*m + j] = min + (double) rand() / RAND_MAX * (max - min);
         }
     }
     Matrix* T = createMatrix(n, m, d);
@@ -101,7 +102,7 @@ Matrix* createRandomMatrix(int n, int m) {
     return T;
 }
 
-Matrix* transposeMatrix(Matrix* M) {
+Matrix* transposeMatrix(const Matrix* M) {
     double *d = (double *)malloc(sizeof(double) * M->n * M->m);
     for (int i = 0; i < M->n; i++) {
         for (int j = 0; j < M->m; j++) {
@@ -140,4 +141,19 @@ Matrix* addMatrix(Matrix* A, Matrix* B, char op) {
         }
     }
     return C;
+}
+
+Matrix* copyMatrix(const Matrix* source) {
+    if (source == NULL || source->n <= 0 || source->m <= 0 || source->d == NULL) {
+        return NULL;
+    }
+    Matrix* copy = newMatrix(source->n, source->m);
+    if (copy == NULL || copy->d == NULL) {
+        if (copy != NULL) freeMatrix(copy);
+        return NULL;
+    }
+    for (int i = 0; i < source->n * source->m; ++i) {
+        copy->d[i] = source->d[i];
+    }
+    return copy;
 }

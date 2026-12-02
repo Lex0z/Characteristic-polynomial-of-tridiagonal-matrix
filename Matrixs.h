@@ -8,15 +8,16 @@ typedef struct {
 } Matrix;
 
 Matrix* newMatrix(int n, int m);
-Matrix* createMatrix(int n, int m, double* d);
-void printMatrix(Matrix* matrix);
+Matrix* createMatrix(int n, int m, const double* d);
+void printMatrix(const Matrix* matrix, const char* name);
 void freeMatrix(Matrix* matrix);
-double normMatrix(Matrix* T); // matrix 1-norm
+double normMatrix(const Matrix* T); // matrix 1-norm
 
 double normVector2(const Matrix* v); // Euclidean norm of a column vector
-Matrix* multiplyMatrix(Matrix* A, Matrix* B);
-Matrix* createRandomMatrix(int n, int m);
-Matrix* transposeMatrix(Matrix* M);
+Matrix* multiplyMatrix(const Matrix* A, const Matrix* B);
+Matrix* createRandomMatrix(int n, int m, double min, double max);
+Matrix* transposeMatrix(const Matrix* M);
 Matrix* addMatrix(Matrix* A, Matrix* B, char operation);
+Matrix* copyMatrix(const Matrix* M);
 
 #endif

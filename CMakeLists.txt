@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.2)
+cmake_minimum_required(VERSION 3.5)
 project(Characteristic_polynom C)
 
 set(CMAKE_C_STANDARD 11)
@@ -6,5 +6,8 @@ set(CMAKE_C_STANDARD 11)
 add_executable(Characteristic_polynom main.c
         Matrixs.c
         Matrixs.h
+        QR.h
         QR.c
-        QR.h)
+        Polynoms.c
+        Polynoms.h
+)
