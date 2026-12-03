@@ -1,3 +1,4 @@
+#include <float.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,7 +12,7 @@
 #define PROJECT_ROOT_DIR "."
 #endif
 
-#define N 10
+#define N 30
 
 typedef struct {
     double abs_error;
@@ -277,14 +278,7 @@ static Matrix* generateEigenvalues(int n, double step, double variation) {
     return roots;
 }
 
-static int runSpectrumTest(
-    const char* testName,
-    int n,
-    const Matrix* roots,
-    int nonsymmetric,
-    int repeat,
-    FILE* file
-) {
+static int runSpectrumTest(const char* testName, int n, const Matrix* roots, int nonsymmetric, int cur_repeat, FILE* file){
     if (!roots || roots->n * roots->m != n) return 0;
 
     Matrix* T = buildSymmetricTridiagonal(n, roots->d);
@@ -319,25 +313,12 @@ static int runSpectrumTest(
 
     TestResult result;
 
-    int success = calculateError(
-        reference,
-        calculated,
-        &result.abs_error,
-        &result.rel_error
-    );
+    int success = calculateError(reference, calculated, &result.abs_error, &result.rel_error);
 
-    result.time_ms = 1000.0 *
-        (double)(end - start) / CLOCKS_PER_SEC;
+    result.time_ms = 1000.0 * (double)(end - start) / CLOCKS_PER_SEC;
 
     if (success) {
-        saveResult(
-            file,
-            testName,
-            n,
-            0.0,
-            repeat,
-            &result
-        );
+        saveResult(file, testName, n, 0.0, cur_repeat, &result);
     }
 
     freeMatrix(T);
@@ -568,11 +549,14 @@ static void experimentPerturbation(int repeats) {
 }
 
 int main(void) {
+    LDBL_MANT_DIG;
+    DBL_MANT_DIG;
+    FLT_MANT_DIG;
     srand(1);
 
-    experimentMethod(1);
-    experimentDimension(1);
-    experimentPerturbation(1);
+    experimentMethod(N);
+    experimentDimension(N);
+    experimentPerturbation(N);
 
     cleanupMemory();
 
