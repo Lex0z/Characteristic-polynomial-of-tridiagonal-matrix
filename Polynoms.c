@@ -84,7 +84,7 @@ int mulPolynom(const Polynom* p1, const Polynom* p2, Polynom* result) {
 
     free(result->d);
     result->d = d;
-    result->n = n1+n1;
+    result->n = n1+n2;
     return 1;
 }
 
