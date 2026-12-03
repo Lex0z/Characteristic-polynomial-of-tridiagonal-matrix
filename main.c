@@ -13,6 +13,20 @@
 
 #define N 10
 
+typedef struct {
+    double abs_error;
+    double rel_error;
+    double time_ms;
+} TestResult;
+
+static void saveResult( FILE* file, const char* test, int n, double perturbation, int repeat, const TestResult* result) {
+    fprintf(file, "%s,%d,%.2f,%d,%.12e,%.12e,%.6f\n", test, n, perturbation, repeat, result->abs_error, result->rel_error, result->time_ms);
+}
+
+static void writeHead(FILE* file) {
+    fprintf(file, "test,n,perturbation,repeat,abs_error,rel_error,time_ms\n");
+}
+
 static Matrix* buildAMatrix(const Matrix* Q, const Matrix* D, const Matrix* Qt) {
     if (Q == NULL || D == NULL || Qt == NULL) { return NULL; }
 
@@ -104,14 +118,16 @@ static Polynom* characteristicPolynomialTridiagonal(Matrix* T) {
     return prev1;
 }
 
-Matrix* PolynomToVector(const Polynom* p) {
+static Matrix* PolynomToVector(const Polynom* p) {
     if (p == NULL) return NULL;
-    int n = p->n;
-    Matrix* V = newMatrix(n, 1);
+
+    Matrix* V = newMatrix(p->n + 1, 1);
     if (V == NULL) return NULL;
-    for (int i = 0; i < n; ++i) {
+
+    for (int i = 0; i <= p->n; ++i) {
         V->d[i] = p->d[i];
     }
+
     return V;
 }
 
@@ -177,9 +193,64 @@ static Matrix* applyPerturbation(const Matrix* T, const Matrix* E, double percen
     return result;
 }
 
-void testMethod() {
+static Matrix* buildSymmetricTridiagonal( int n, const double* eigenvalues) {
+    if (n <= 0 || eigenvalues == NULL) return NULL;
+    Matrix* D = builtDMatrix(n, eigenvalues);
+    Matrix* Q = createQMatrix(n);
+    Matrix* Qt = transposeMatrix(Q);
+    Matrix* A = buildAMatrix(Q, D,Qt );
 
+    freeMatrix(D);
+    freeMatrix(Q);
+    freeMatrix(Qt);
+
+    if (!A) return NULL;
+
+    Matrix* T = tridiagonalizeSymmetric(A);
+    freeMatrix(A);
+
+    return T;
 }
+
+static Matrix* buildNonsymmetricTridiagonal( const Matrix* T) {
+    if (!T) return NULL;
+    int n = T->n;
+    Matrix* s = createRandomMatrix(n,1,0.5,1.5);
+    if (!s) return NULL;
+    Matrix* res = DissymmetrizationMatrix(T, s->d);
+    freeMatrix(s);
+    return res;
+}
+
+static int calculateError(const Polynom* reference, const Polynom* calculated, double* absError, double* relError) {
+    if (!reference || !calculated || !absError || !relError || reference->n != calculated->n) { return 0; }
+
+    Matrix* referenceVector = PolynomToVector(reference);
+    Matrix* calculatedVector = PolynomToVector(calculated);
+
+    if (!referenceVector || !calculatedVector) {
+        freeMatrix(referenceVector);
+        freeMatrix(calculatedVector);
+        return 0;
+    }
+
+    double referenceNorm = normVector2(referenceVector);
+
+    *absError = vectorDifferenceNorm(referenceVector, calculatedVector);
+
+    *relError = referenceNorm > 0.0 ? *absError / referenceNorm : NAN;
+
+    freeMatrix(referenceVector);
+    freeMatrix(calculatedVector);
+
+    return isfinite(*absError) && isfinite(*relError);
+}
+
+
+
+static void experimentMethod(int repeats);
+static void experimentDimension(int repeats);
+static void experimentPerturbation(int repeats);
 
 int main(void) {
     srand(1);

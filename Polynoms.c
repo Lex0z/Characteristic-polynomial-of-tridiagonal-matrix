@@ -48,16 +48,25 @@ Polynom* copyPolynom(const Polynom* p) {
 }
 
 int addPolynom(const Polynom* p1, const Polynom* p2, Polynom* result) {
-    if (p1 == NULL || p2 == NULL || p1->d == NULL || p2->d == NULL) return 0;
-    int n = (p1->n > p2->n) ? p1->n : p2->n;
-    Polynom* q = newPolynom(n);
-    if (q == NULL) return 0;
+    if (!p1 || !p2 || !result || !p1->d || !p2->d || !result->d) { return 0; }
 
-    for (int i = 0; i < n+1; i++) {
-        q->d[i] = p1->d[i] + p2->d[i];
+    int n = (p1->n > p2->n) ? p1->n : p2->n;
+
+    double* d = calloc((size_t)n + 1, sizeof(double));
+    if (!d) return 0;
+
+    for (int i = 0; i <= n; ++i) {
+        double a = (i <= p1->n) ? p1->d[i] : 0.0;
+        double b = (i <= p2->n) ? p2->d[i] : 0.0;
+
+        d[i] = a + b;
     }
-    result->n = q->n;
-    result->d = q->d;
+
+    free(result->d);
+
+    result->d = d;
+    result->n = n;
+
     return 1;
 }
 
@@ -65,15 +74,17 @@ int mulPolynom(const Polynom* p1, const Polynom* p2, Polynom* result) {
     if (p1 == NULL || p2 == NULL || p1->d == NULL || p2->d == NULL) { return  0; }
     int n1 = p1->n;
     int n2 = p2->n;
-    Polynom* q = newPolynom(n1+n2);
-    if (q == NULL) { return 0; }
+
+    double* d = calloc((size_t)(n1 + n2 + 1), sizeof(double));
     for (int i = 0; i < n1+1; i++) {
         for (int j = 0; j < n2+1; j++) {
-            q->d[i+j] += p1->d[i] * p2->d[j];
+            d[i+j] += p1->d[i] * p2->d[j];
         }
     }
-    result->n = q->n;
-    result->d = q->d;
+
+    free(result->d);
+    result->d = d;
+    result->n = n1+n1;
     return 1;
 }
 

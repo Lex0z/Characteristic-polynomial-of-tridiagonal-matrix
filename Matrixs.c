@@ -114,6 +114,7 @@ Matrix* createRandomMatrix(const int n, const int m, double min, double max) {
 }
 
 Matrix* transposeMatrix(const Matrix* M) {
+    if (!M) return NULL;
     double *d = (double *)malloc(sizeof(double) * M->n * M->m);
     for (int i = 0; i < M->n; i++) {
         for (int j = 0; j < M->m; j++) {
