@@ -3,6 +3,7 @@
 //
 
 #include "Polynoms.h"
+#include "MemoryManager.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,41 +19,32 @@ Polynom* newPolynom(const int n) {
     p->n = n;
     p->d = d;
 
+    if (!trackPolynom(p)) {
+        free(p->d);
+        free(p);
+        return NULL;
+    }
+
     return p;
 }
 
-Polynom* createPolynom(const int n, const double* d) {
-    if (n < 0) return NULL;
-    if (d == NULL) return NULL;
-    Polynom* p = (Polynom*)malloc(sizeof(Polynom));
-    double* c = (double*)malloc(sizeof(double) * n+1);
-    if (p == NULL || c == NULL) {
-        if (d != NULL) free(c);
-        if (p != NULL) free(p);
-        return NULL;
+Polynom* createPolynom(int n, const double* d) {
+    if (n < 0 || d == NULL) return NULL;
+
+    Polynom* p = newPolynom(n);
+    if (p == NULL) return NULL;
+
+    for (int i = 0; i <= n; ++i) {
+        p->d[i] = d[i];
     }
-    p->n = n;
-    p->d = c;
-    for (int i = 0; i < n+1; i++) {
-        p->d[i] = c[i];
-    }
+
     return p;
 }
 
 Polynom* copyPolynom(const Polynom* p) {
     if (p == NULL) return NULL;
-    Polynom* q = (Polynom*)malloc(sizeof(Polynom));
-    double* d = (double*)malloc(sizeof(double) * (p->n)+1);
-    if (q == NULL || d == NULL) {
-        if (d != NULL) free(d);
-        if (q != NULL) free(q);
-        return NULL;
-    }
-    q->n = p->n;
-    for (int i = 0; i < (p->n)+1; i++) {
-        q->d[i] = p->d[i];
-    }
-    return q;
+
+    return createPolynom(p->n, p->d);
 }
 
 int addPolynom(const Polynom* p1, const Polynom* p2, Polynom* result) {
@@ -86,10 +78,12 @@ int mulPolynom(const Polynom* p1, const Polynom* p2, Polynom* result) {
 }
 
 void freePolynom(Polynom* p) {
-    if (p!=NULL) {
-        free(p->d);
-        free(p);
-    }
+    if (p == NULL) return;
+
+    untrackPolynom(p);
+
+    free(p->d);
+    free(p);
 }
 
 void printPolynom(const Polynom* p) {

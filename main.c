@@ -5,6 +5,7 @@
 
 #include "QR.h"
 #include "Polynoms.h"
+#include "MemoryManager.h"
 
 #ifndef PROJECT_ROOT_DIR
 #define PROJECT_ROOT_DIR "."
@@ -212,6 +213,7 @@ int main(void) {
     D = builtDMatrix(N, well_separeted);
     Matrix* A_well_separeted = buildAMatrix(Q, D, Qt);
 
+    cleanupMemory();
 
     return 0;
 }

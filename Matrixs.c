@@ -3,6 +3,7 @@
 //
 
 #include "Matrixs.h"
+#include "MemoryManager.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
@@ -20,6 +21,13 @@ Matrix* newMatrix(const int n, const int m) {
         free(matrix);
         return NULL;
     }
+
+    if (!trackMatrix(matrix)) {
+        free(matrix->d);
+        free(matrix);
+        return NULL;
+    }
+
     return matrix;
 }
 
@@ -49,6 +57,9 @@ void printMatrix(const Matrix* matrix, const char* name) {
 
 void freeMatrix(Matrix* matrix) {
     if (matrix == NULL) return;
+
+    untrackMatrix(matrix);
+
     free(matrix->d);
     free(matrix);
 }

@@ -10,4 +10,6 @@ add_executable(Characteristic_polynom main.c
         QR.c
         Polynoms.c
         Polynoms.h
+        MemoryManager.c
+        MemoryManager.h
 )
