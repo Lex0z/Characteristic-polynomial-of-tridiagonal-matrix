@@ -246,9 +246,150 @@ static int calculateError(const Polynom* reference, const Polynom* calculated, d
     return isfinite(*absError) && isfinite(*relError);
 }
 
+static double randomRange(double min, double max) {
+    return min + ((double)rand() / RAND_MAX) * (max - min);
+}
 
+static Matrix* generateEigenvalues(int n, double step, double variation) {
+    if (n <= 0 || step <= 0.0 || variation < 0.0) {
+        return NULL;
+    }
 
-static void experimentMethod(int repeats);
+    Matrix* roots = newMatrix(1, n);
+    if (!roots) return NULL;
+
+    for (int i = 0; i < n; ++i) {
+        roots->d[i] = 1.0 + step * i + randomRange(-variation, variation);
+    }
+
+    return roots;
+}
+
+static int runSpectrumTest(
+    const char* testName,
+    int n,
+    const Matrix* roots,
+    int nonsymmetric,
+    int repeat,
+    FILE* file
+) {
+    if (!roots || roots->n * roots->m != n) return 0;
+
+    Matrix* T = buildSymmetricTridiagonal(n, roots->d);
+    if (!T) return 0;
+
+    if (nonsymmetric) {
+        Matrix* T2 = buildNonsymmetricTridiagonal(T);
+
+        freeMatrix(T);
+        T = T2;
+
+        if (!T) return 0;
+    }
+
+    Polynom* reference = buildPolynomFromRoots(n, roots->d);
+    if (!reference) {
+        freeMatrix(T);
+        return 0;
+    }
+
+    clock_t start = clock();
+
+    Polynom* calculated = characteristicPolynomialTridiagonal(T);
+
+    clock_t end = clock();
+
+    if (!calculated) {
+        freeMatrix(T);
+        freePolynom(reference);
+        return 0;
+    }
+
+    TestResult result;
+
+    int success = calculateError(
+        reference,
+        calculated,
+        &result.abs_error,
+        &result.rel_error
+    );
+
+    result.time_ms = 1000.0 *
+        (double)(end - start) / CLOCKS_PER_SEC;
+
+    if (success) {
+        saveResult(
+            file,
+            testName,
+            n,
+            0.0,
+            repeat,
+            &result
+        );
+    }
+
+    freeMatrix(T);
+    freePolynom(reference);
+    freePolynom(calculated);
+
+    return success;
+}
+
+static void experimentMethod(int repeats) {
+    if (repeats <= 0) return;
+
+    FILE* file = fopen("method.csv", "w");
+    if (!file) {
+        perror("method.csv");
+        return;
+    }
+
+    writeHead(file);
+
+    const int n = 10;
+
+    for (int r = 1; r <= repeats; ++r) {
+
+        // Плохоотделимые собственные значения
+        Matrix* clustered = generateEigenvalues(
+            n, 0.01, 0.002
+        );
+
+        if (clustered) {
+            runSpectrumTest(
+                "symmetric_clustered",
+                n,
+                clustered,
+                0,
+                r,
+                file
+            );
+
+            freeMatrix(clustered);
+        }
+
+        // Хорошоотделимые собственные значения
+        Matrix* separated = generateEigenvalues(
+            n, 0.5, 0.05
+        );
+
+        if (separated) {
+            runSpectrumTest(
+                "nonsymmetric_separated",
+                n,
+                separated,
+                1,
+                r,
+                file
+            );
+
+            freeMatrix(separated);
+        }
+    }
+
+    fclose(file);
+}
+
 static void experimentDimension(int repeats);
 static void experimentPerturbation(int repeats);
 
