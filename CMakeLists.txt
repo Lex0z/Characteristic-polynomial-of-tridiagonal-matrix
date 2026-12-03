@@ -13,3 +13,7 @@ add_executable(Characteristic_polynom main.c
         MemoryManager.c
         MemoryManager.h
 )
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+        PROJECT_ROOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)

@@ -19,6 +19,18 @@ typedef struct {
     double time_ms;
 } TestResult;
 
+static int openCsv(const char* relativePath, char* path, size_t pathSize, FILE** output)
+{
+    snprintf(path, pathSize, "%s/%s", PROJECT_ROOT_DIR, relativePath);
+    // printf("%s\n", path);
+    *output = fopen(path, "w");
+    if (*output == NULL) {
+        perror(relativePath);
+        return 0;
+    }
+    return 1;
+}
+
 static void saveResult( FILE* file, const char* test, int n, double perturbation, int repeat, const TestResult* result) {
     fprintf(file, "%s,%d,%.2f,%d,%.12e,%.12e,%.6f\n", test, n, perturbation, repeat, result->abs_error, result->rel_error, result->time_ms);
 }
@@ -407,11 +419,10 @@ static Polynom* characteristicPolynomialLongDouble(
 static void experimentMethod(int repeats) {
     if (repeats <= 0) return;
 
-    FILE* file = fopen("method.csv", "w");
-    if (!file) {
-        perror("method.csv");
-        return;
-    }
+
+    FILE* file = NULL;
+    char path[1024];
+    if (!openCsv("Data/methods.csv", path, sizeof(path), &file)) { return; }
 
     writeHead(file);
 
@@ -443,11 +454,9 @@ static void experimentMethod(int repeats) {
 static void experimentDimension(int repeats) {
     if (repeats <= 0) return;
 
-    FILE* file = fopen("dimension.csv", "w");
-    if (!file) {
-        perror("dimension.csv");
-        return;
-    }
+    FILE* file = NULL;
+    char path[1024];
+    if (!openCsv("Data/dimension.csv", path, sizeof(path), &file)) { return; }
 
     writeHead(file);
 
@@ -471,11 +480,9 @@ static void experimentDimension(int repeats) {
 static void experimentPerturbation(int repeats) {
     if (repeats <= 0) return;
 
-    FILE* file = fopen("perturbation.csv", "w");
-    if (!file) {
-        perror("perturbation.csv");
-        return;
-    }
+    FILE* file = NULL;
+    char path[1024];
+    if (!openCsv("Data/perturbation.csv", path, sizeof(path), &file)) { return; }
 
     writeHead(file);
 
