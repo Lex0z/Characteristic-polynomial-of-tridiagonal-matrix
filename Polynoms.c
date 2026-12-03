@@ -114,21 +114,21 @@ Polynom* buildPolynomFromRoots(int n, const double* d) {
     Polynom* p = newPolynom(n);
     if (p == NULL) return NULL;
 
-    // Начинаем с полинома 1
+
     p->d[0] = 1.0;
 
-    int deg = 0; // текущая степень полинома
+    int deg = 0;
 
     for (int k = 0; k < n; k++) {
         double r = d[k];
 
-        p->d[deg + 1] = p->d[deg];
+        p->d[deg + 1] = -p->d[deg];
 
         for (int i = deg; i >= 1; i--) {
-            p->d[i] = p->d[i - 1] - r * p->d[i];
+            p->d[i] = r * p->d[i] - p->d[i - 1];
         }
 
-        p->d[0] = -r * p->d[0];
+        p->d[0] = r * p->d[0];
 
         deg++;
     }
