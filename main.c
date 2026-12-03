@@ -417,7 +417,98 @@ static void experimentDimension(int repeats) {
 
     fclose(file);
 }
-static void experimentPerturbation(int repeats);
+
+static void experimentPerturbation(int repeats) {
+    if (repeats <= 0) return;
+
+    FILE* file = fopen("perturbation.csv", "w");
+    if (!file) {
+        perror("perturbation.csv");
+        return;
+    }
+
+    writeHead(file);
+
+    const int n = 10;
+
+    const double perturbations[] = { 0.0, 1.0, 2.0, 5.0, 10.0 };
+
+    const int count = 5;
+
+    // Создаём исходную матрицу ОДИН раз
+    Matrix* roots = createRandomMatrix(
+        1, n, 0.0, 1.0
+    );
+
+    if (!roots) {
+        fclose(file);
+        return;
+    }
+
+    Matrix* T = buildSymmetricTridiagonal(n, roots->d);
+    freeMatrix(roots);
+
+    if (!T) {
+        fclose(file);
+        return;
+    }
+
+    Matrix* T0 = buildNonsymmetricTridiagonal(T);
+    freeMatrix(T);
+
+    if (!T0) {
+        fclose(file);
+        return;
+    }
+
+    for (int r = 1; r <= repeats; ++r) {
+
+        // Одно направление возмущения на все пять процентов
+        Matrix* E = createPerturbationDirection(T0);
+
+        if (!E) continue;
+
+        for (int i = 0; i < count; ++i) {
+            double p = perturbations[i];
+
+            Matrix* Tp = applyPerturbation(T0, E, p);
+
+            if (!Tp) continue;
+
+            // Вычисление основным алгоритмом
+            clock_t start = clock();
+
+            Polynom* calculated = characteristicPolynomialTridiagonal(Tp);
+
+            clock_t end = clock();
+
+            // Контрольное вычисление
+            Polynom* reference = characteristicPolynomialLongDouble(Tp);
+
+            if (!calculated || !reference) {
+                freePolynom(calculated);
+                freePolynom(reference);
+                freeMatrix(Tp);
+                continue;
+            }
+
+            TestResult result;
+
+            int success = calculateError(reference, calculated, &result.abs_error, &result.rel_error);
+
+            result.time_ms = 1000.0 * (double)(end - start) / CLOCKS_PER_SEC;
+
+            if (success) { saveResult(file, "perturbation", n, p, r, &result); }
+
+            freePolynom(calculated);
+            freePolynom(reference);
+            freeMatrix(Tp);
+        }
+        freeMatrix(E);
+    }
+    freeMatrix(T0);
+    fclose(file);
+}
 
 int main(void) {
     srand(1);
