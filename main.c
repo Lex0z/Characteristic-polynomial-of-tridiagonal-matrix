@@ -335,6 +335,75 @@ static int runSpectrumTest(
     return success;
 }
 
+static Polynom* characteristicPolynomialLongDouble(
+    const Matrix* T
+) {
+    if (!T || T->n != T->m || T->n <= 0) {
+        return NULL;
+    }
+
+    int n = T->n;
+
+    long double* prev2 = calloc(n + 1, sizeof(long double));
+    long double* prev1 = calloc(n + 1, sizeof(long double));
+    long double* curr = calloc(n + 1, sizeof(long double));
+
+    if (!prev2 || !prev1 || !curr) {
+        free(prev2);
+        free(prev1);
+        free(curr);
+        return NULL;
+    }
+
+    // P0(x) = 1
+    prev2[0] = 1.0L;
+
+    // P1(x) = a11 - x
+    prev1[0] = (long double)T->d[0];
+    prev1[1] = -1.0L;
+
+    for (int k = 2; k <= n; ++k) {
+        int i = k - 1;
+
+        long double diag = (long double)T->d[i * n + i];
+
+        long double upper = (long double)T->d[(i - 1) * n + i];
+
+        long double lower = (long double)T->d[i * n + i - 1];
+
+        long double product = upper * lower;
+
+        for (int j = 0; j <= k; ++j) {
+            long double a = (j <= k - 1) ? diag * prev1[j] : 0.0L;
+
+            long double b = (j > 0) ? prev1[j - 1] : 0.0L;
+
+            long double c = (j <= k - 2) ? product * prev2[j] : 0.0L;
+
+            curr[j] = a - b - c;
+        }
+
+        long double* temp = prev2;
+        prev2 = prev1;
+        prev1 = curr;
+        curr = temp;
+    }
+
+    Polynom* result = newPolynom(n);
+
+    if (result) {
+        for (int i = 0; i <= n; ++i) {
+            result->d[i] = (double)prev1[i];
+        }
+    }
+
+    free(prev2);
+    free(prev1);
+    free(curr);
+
+    return result;
+}
+
 static void experimentMethod(int repeats) {
     if (repeats <= 0) return;
 
@@ -351,37 +420,18 @@ static void experimentMethod(int repeats) {
     for (int r = 1; r <= repeats; ++r) {
 
         // Плохоотделимые собственные значения
-        Matrix* clustered = generateEigenvalues(
-            n, 0.01, 0.002
-        );
+        Matrix* clustered = generateEigenvalues(n, 0.01, 0.002);
 
         if (clustered) {
-            runSpectrumTest(
-                "symmetric_clustered",
-                n,
-                clustered,
-                0,
-                r,
-                file
-            );
+            runSpectrumTest("symmetric_clustered", n, clustered, 0, r, file);
 
             freeMatrix(clustered);
         }
 
         // Хорошоотделимые собственные значения
-        Matrix* separated = generateEigenvalues(
-            n, 0.5, 0.05
-        );
-
+        Matrix* separated = generateEigenvalues(n, 0.5, 0.05);
         if (separated) {
-            runSpectrumTest(
-                "nonsymmetric_separated",
-                n,
-                separated,
-                1,
-                r,
-                file
-            );
+            runSpectrumTest("nonsymmetric_separated", n, separated, 1, r, file);
 
             freeMatrix(separated);
         }
@@ -512,37 +562,14 @@ static void experimentPerturbation(int repeats) {
 
 int main(void) {
     srand(1);
-    Matrix* temp = createRandomMatrix(1,N,0,5);
-    double* clustered = temp->d;
-    Polynom* clustered_polynom = buildPolynomFromRoots(N, clustered);
-    free(temp);
-    temp = createRandomMatrix(1,N,0,50);
-    double* well_separeted = temp->d;
-    Polynom* sep_polynom = buildPolynomFromRoots(N, well_separeted);
-    free(temp);
 
-    Matrix* D = builtDMatrix(N, clustered);
-    Matrix* Q = createQMatrix(N);
-    Matrix* Qt = transposeMatrix(Q);
-    Matrix* A_clustered = buildAMatrix(Q, D,Qt );
-    freeMatrix(D);
-
-    Matrix* T = tridiagonalizeSymmetric(A_clustered);
-    printMatrix(T, "T");
-    Polynom* p_clustered = characteristicPolynomialTridiagonal(T);
-    Matrix* d1 = PolynomToVector(p_clustered);
-    printPolynom(p_clustered);
-    printPolynom(clustered_polynom);
-
-    Matrix* d0 = PolynomToVector(clustered_polynom);
-
-    printf("e = %e\n",vectorDifferenceNorm(d0, d1));
-
-
-    D = builtDMatrix(N, well_separeted);
-    Matrix* A_well_separeted = buildAMatrix(Q, D, Qt);
+    experimentMethod(1);
+    experimentDimension(1);
+    experimentPerturbation(1);
 
     cleanupMemory();
+
+    printf("Experiments completed.\n");
 
     return 0;
 }
