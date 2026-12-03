@@ -390,7 +390,33 @@ static void experimentMethod(int repeats) {
     fclose(file);
 }
 
-static void experimentDimension(int repeats);
+static void experimentDimension(int repeats) {
+    if (repeats <= 0) return;
+
+    FILE* file = fopen("dimension.csv", "w");
+    if (!file) {
+        perror("dimension.csv");
+        return;
+    }
+
+    writeHead(file);
+
+    for (int n = 2; n <= 20; ++n) {
+
+        for (int r = 1; r <= repeats; ++r) {
+
+            Matrix* roots = createRandomMatrix(1, n, 0.0, 1.0);
+
+            if (!roots) continue;
+
+            runSpectrumTest("dimension", n, roots, 1, r, file);
+
+            freeMatrix(roots);
+        }
+    }
+
+    fclose(file);
+}
 static void experimentPerturbation(int repeats);
 
 int main(void) {
