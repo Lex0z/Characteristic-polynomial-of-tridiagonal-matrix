@@ -114,6 +114,68 @@ Matrix* PolynomToVector(const Polynom* p) {
     return V;
 }
 
+static double randomSigned(void) {
+    return 2.0 * ( ((double)rand() + 0.5) / ((double)RAND_MAX + 1.0) ) - 1.0;
+}
+
+static Matrix* createPerturbationDirection(const Matrix* T) {
+    if (T == NULL || T->n != T->m) return NULL;
+
+    int n = T->n;
+    Matrix* E = newMatrix(n, n);
+
+    if (E == NULL) return NULL;
+
+    for (int i = 0; i < n * n; ++i) {
+        E->d[i] = 0.0;
+    }
+
+    for (int i = 0; i < n; ++i) {
+        E->d[i * n + i] = randomSigned();
+
+        if (i < n - 1) {
+            E->d[i * n + i + 1] = randomSigned();
+            E->d[(i + 1) * n + i] = randomSigned();
+        }
+    }
+
+    double normE = frobeniusNorm(E);
+    double normT = frobeniusNorm(T);
+
+    if (normE == 0.0 || normT == 0.0 || !isfinite(normE) || !isfinite(normT)) {
+        freeMatrix(E);
+        return NULL;
+        }
+
+    double scale = normT / normE;
+
+    for (int i = 0; i < n * n; ++i) {
+        E->d[i] *= scale;
+    }
+
+    return E;
+}
+
+static Matrix* applyPerturbation(const Matrix* T, const Matrix* E, double percentage) {
+    if (T == NULL || E == NULL || T->n != T->m || E->n != T->n || E->m != T->m || percentage < 0.0) { return NULL; }
+
+    Matrix* result = copyMatrix(T);
+    if (result == NULL) return NULL;
+
+    double p = percentage / 100.0;
+
+    for (int i = 0; i < T->n; ++i) {
+        result->d[i * T->n + i] += p * E->d[i * T->n + i];
+
+        if (i < T->n-1) {
+            result->d[i*T->n + i+1] += p * E->d[i*T->n + i+1];
+            result->d[(i+1)*T->n + i] += p * E->d[(i+1)*T->n + i];
+        }
+    }
+
+    return result;
+}
+
 void testMethod() {
 
 }

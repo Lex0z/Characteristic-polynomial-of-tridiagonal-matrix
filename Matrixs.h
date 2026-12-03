@@ -20,5 +20,6 @@ Matrix* transposeMatrix(const Matrix* M);
 Matrix* addMatrix(Matrix* A, Matrix* B, char operation);
 Matrix* copyMatrix(const Matrix* M);
 double vectorDifferenceNorm(const Matrix* a, const Matrix* b);
+double frobeniusNorm(const Matrix* A);
 
 #endif

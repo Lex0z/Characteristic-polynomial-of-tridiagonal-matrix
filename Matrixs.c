@@ -169,3 +169,15 @@ double vectorDifferenceNorm(const Matrix* a, const Matrix* b)
     }
     return sqrt(sum);
 }
+
+double frobeniusNorm(const Matrix* A) {
+    if (A == NULL || A->d == NULL) return NAN;
+
+    double sum = 0.0;
+
+    for (int i = 0; i < A->n * A->m; ++i) {
+        sum += A->d[i] * A->d[i];
+    }
+
+    return sqrt(sum);
+}
