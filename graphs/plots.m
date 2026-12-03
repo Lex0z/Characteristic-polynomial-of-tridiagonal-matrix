@@ -21,6 +21,8 @@ if ~isempty(methodsData)
     methodLabels = string(methodsSummary.parameter);
     methodLabels(methodLabels == "symmetric_clustered") = "Симметричная, близкие";
     methodLabels(methodLabels == "nonsymmetric_separated") = "Несимметричная, разделённые";
+    methodLabels(methodLabels == "nonsymmetric_clustered") = "Несимметричная, близкие";
+    methodLabels(methodLabels == "symmetric_separated") = "Симметричная, разделённые";
 
     figure('Name', 'Эксперимент 1. Характеристики матрицы', 'Color', 'w');
 
@@ -219,7 +221,7 @@ function plotMethodMetric(ax, labels, values, plotTitle, yLabelText, useLogScale
         warning('На графике "%s" есть нулевые значения; оставлена линейная шкала.', plotTitle);
     end
 
-    title(ax, plotTitle);
+    title(ax, plotTitle, "Position", [0,.1,0]);
     xlabel(ax, 'Тип теста');
     ylabel(ax, yLabelText);
     grid(ax, 'on');

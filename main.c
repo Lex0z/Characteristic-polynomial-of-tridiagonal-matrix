@@ -416,6 +416,7 @@ static void experimentMethod(int repeats) {
 
         if (clustered) {
             runSpectrumTest("symmetric_clustered", n, clustered, 0, r, file);
+            runSpectrumTest("nonsymmetric_clustered", n, clustered, 1, r, file);
 
             freeMatrix(clustered);
         }
@@ -424,6 +425,7 @@ static void experimentMethod(int repeats) {
         Matrix* separated = generateEigenvalues(n, 0.5, 0.05);
         if (separated) {
             runSpectrumTest("nonsymmetric_separated", n, separated, 1, r, file);
+            runSpectrumTest("symmetric_separated", n, separated, 0, r, file);
 
             freeMatrix(separated);
         }
@@ -469,19 +471,19 @@ static void experimentPerturbation(int repeats) {
 
     const int n = 10;
 
-    const double perturbations[] = { 0.0, 1.0, 2.0, 5.0, 10.0 };
+    // const double perturbations[] = { 0.0, 1.0, 2.0, 5.0, 10.0 };
 
-    const int count = 5;
+    const int count = 10;
 
     // Создаём исходную матрицу ОДИН раз
-    Matrix* roots = createRandomMatrix(
-        1, n, 0.0, 1.0
-    );
+    Matrix* roots = createRandomMatrix(1, n, 0.0, 1.0);
 
     if (!roots) {
         fclose(file);
         return;
     }
+
+    // Polynom* reference = buildPolynomFromRoots(n, roots->d);
 
     Matrix* T = buildSymmetricTridiagonal(n, roots->d);
     freeMatrix(roots);
@@ -507,7 +509,8 @@ static void experimentPerturbation(int repeats) {
         if (!E) continue;
 
         for (int i = 0; i < count; ++i) {
-            double p = perturbations[i];
+            // double p = perturbations[i];
+            double p = (double)i;
 
             Matrix* Tp = applyPerturbation(T0, E, p);
 
@@ -551,6 +554,7 @@ static void experimentPerturbation(int repeats) {
 int main(void) {
     LDBL_MANT_DIG;
     DBL_MANT_DIG;
+    DBL_EPSILON;
     FLT_MANT_DIG;
     srand(1);
 
