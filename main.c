@@ -471,9 +471,9 @@ static void experimentPerturbation(int repeats) {
 
     const int n = 10;
 
-    // const double perturbations[] = { 0.0, 1.0, 2.0, 5.0, 10.0 };
+   // const double perturbations[] = { 0.0, 1.0, 2.0, 5.0, 10.0 };
 
-    const int count = 10;
+    const int count = 11;
 
     // Создаём исходную матрицу ОДИН раз
     Matrix* roots = createRandomMatrix(1, n, 0.0, 1.0);
@@ -483,7 +483,7 @@ static void experimentPerturbation(int repeats) {
         return;
     }
 
-    // Polynom* reference = buildPolynomFromRoots(n, roots->d);
+    Polynom* reference = buildPolynomFromRoots(n, roots->d);
 
     Matrix* T = buildSymmetricTridiagonal(n, roots->d);
     freeMatrix(roots);
@@ -508,43 +508,43 @@ static void experimentPerturbation(int repeats) {
 
         if (!E) continue;
 
-        for (int i = 0; i < count; ++i) {
+        
             // double p = perturbations[i];
-            double p = (double)i;
+        double p = 10*randomRange(0,1);
 
-            Matrix* Tp = applyPerturbation(T0, E, p);
+        Matrix* Tp = applyPerturbation(T0, E, p);
 
-            if (!Tp) continue;
+        if (!Tp) continue;
 
-            // Вычисление основным алгоритмом
-            clock_t start = clock();
+        // Вычисление основным алгоритмом
+        clock_t start = clock();
 
-            Polynom* calculated = characteristicPolynomialTridiagonal(Tp);
+        Polynom* calculated = characteristicPolynomialTridiagonal(Tp);
 
-            clock_t end = clock();
+        clock_t end = clock();
 
-            // Контрольное вычисление
-            Polynom* reference = characteristicPolynomialLongDouble(Tp);
+        // Контрольное вычисление
+        // Polynom* reference = characteristicPolynomialLongDouble(Tp);
 
-            if (!calculated || !reference) {
-                freePolynom(calculated);
-                freePolynom(reference);
-                freeMatrix(Tp);
-                continue;
-            }
-
-            TestResult result;
-
-            int success = calculateError(reference, calculated, &result.abs_error, &result.rel_error);
-
-            result.time_ms = 1000.0 * (double)(end - start) / CLOCKS_PER_SEC;
-
-            if (success) { saveResult(file, "perturbation", n, p, r, &result); }
-
+        if (!calculated || !reference) {
             freePolynom(calculated);
-            freePolynom(reference);
+            // freePolynom(reference);
             freeMatrix(Tp);
+            continue;
         }
+
+        TestResult result;
+
+        int success = calculateError(reference, calculated, &result.abs_error, &result.rel_error);
+
+        result.time_ms = 1000.0 * (double)(end - start) / CLOCKS_PER_SEC;
+
+        if (success) { saveResult(file, "perturbation", n, p, r, &result); }
+
+        freePolynom(calculated);
+        // freePolynom(reference);
+        freeMatrix(Tp);
+        
         freeMatrix(E);
     }
     freeMatrix(T0);
@@ -556,11 +556,14 @@ int main(void) {
     DBL_MANT_DIG;
     DBL_EPSILON;
     FLT_MANT_DIG;
+
+    printf("%d, %d\n", LDBL_MANT_DIG, DBL_MANT_DIG);
+
     srand(1);
 
-    experimentMethod(N);
-    experimentDimension(N);
-    experimentPerturbation(N);
+    //experimentMethod(N);
+    //experimentDimension(N);
+    experimentPerturbation(100);
 
     cleanupMemory();
 
